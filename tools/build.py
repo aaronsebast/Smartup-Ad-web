@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Builds the Smartup Learning pages (learning/*.html) from data/content.json and data/blog.json.
+"""Builds the Smartup Learning pages (*.html) from data/content.json and data/blog.json.
 
-Run from anywhere:  python3 learning/tools/build.py
+Run from anywhere:  python3 tools/build.py
 Edit copy here, edit lists (results, faculty, timeline, life, videos) in data/content.json.
 """
-import html, json, os
+import html, json, os, re
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 C = json.load(open(os.path.join(ROOT, "data", "content.json"), encoding="utf-8"))
@@ -62,7 +63,6 @@ def hero(kicker, title, sub, extra="", art=""):
     return f'''<section class="phero{" phero--art" if art else ""}" aria-labelledby="ph-t">
   <div class="wrap phero__in">
     <div class="phero__copy">
-      <p class="kicker" data-in>{kicker}</p>
       <h1 id="ph-t" class="phero__t">{title}</h1>
       {f'<p class="phero__sub" data-in>{sub}</p>' if sub else ""}
       {extra}
@@ -72,7 +72,7 @@ def hero(kicker, title, sub, extra="", art=""):
 
 
 def head_sec(kicker, title, sub="", light=False, row=""):
-    return (f'<header class="sec__h{" sec__h--row" if row else ""}"><div><p class="kicker{" kicker--light" if light else ""}">{kicker}</p>'
+    return (f'<header class="sec__h{" sec__h--row" if row else ""}"><div>'
             f'<h2 class="split">{title}</h2>{f"<p class={chr(34)}muted{chr(34)}>{sub}</p>" if sub else ""}</div>{row}</header>')
 
 
@@ -137,7 +137,6 @@ def page(slug, title, desc, body, boot=False, cls=""):
     more = "".join(f'<div class="mega__col"><b>{g}</b>' + "".join(f'<a href="{h}"{" aria-current=" + chr(34) + "page" + chr(34) if h == slug else ""}><span>{t}</span><small>{s}</small></a>' for h, t, s in items) + "</div>" for g, items in NAV_MORE)
     links = "".join(f'<a href="{h}"{" class=" + chr(34) + "on" + chr(34) + " aria-current=" + chr(34) + "page" + chr(34) if h == slug else ""}>{t}</a>' for h, t in NAV_MAIN[1:])
     drawer = "".join(f'<a href="{h}">{t}</a>' for h, t in NAV_MAIN) + "".join(f'<a href="{h}" class="sm">{t}</a>' for _, items in NAV_MORE for h, t, _ in items if h != "contact.html")
-    boot_html = f'''<div class="boot" aria-hidden="true"><div class="boot__owl">{OWL(120)}</div><p class="boot__word">Smartup <em>Learning</em></p><p class="boot__tag">Make parents proud</p></div>''' if boot else ""
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -155,22 +154,16 @@ def page(slug, title, desc, body, boot=False, cls=""):
 <link rel="apple-touch-icon" href="media/brand/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=Rubik:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="assets/vendor/lenis.css" />
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/learning.css" />
 <script>document.documentElement.classList.add("js");</script>
 </head>
 <body data-page="{slug[:-5]}" class="{cls}">
 <a class="skip" href="#main">Skip to content</a>
 {ICONS}
-{boot_html}
-<div class="curtain" aria-hidden="true"><div class="curtain__owl">{OWL(84)}</div></div>
-<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
-<div class="progress" aria-hidden="true"></div>
-<div class="cursor-glow" aria-hidden="true"></div>
 <header class="nav" id="nav">
   <div class="nav__bar">
-    <a class="nav__brand" href="index.html" aria-label="Smartup Learning — home">{OWL(38)}<span><b>Smartup</b><small>Learning</small></span></a>
+    <a class="nav__brand" href="index.html" aria-label="Smartup Learning home">{OWL(38)}<span><b>Smartup</b><small>Learning</small></span></a>
     <nav class="nav__links" aria-label="Main">{links}
       <div class="more"><button type="button" class="more__btn" aria-expanded="false" aria-controls="mega">More {ic("down", 16)}</button>
         <div class="mega" id="mega" hidden><div class="mega__in">{more}</div></div></div>
@@ -178,12 +171,14 @@ def page(slug, title, desc, body, boot=False, cls=""):
     <div class="nav__cta">
       <a class="btn btn--ghost btn--sm nav__call" href="{PHONE_T}">{ic("phone", 16)}<span>{PHONE}</span></a>
       <a class="btn btn--primary btn--sm" href="demo.html" data-magnetic>Find your program</a>
+      <button class="nav__find" type="button" data-find aria-label="Search the site" title="Search (Ctrl K)">{ic("search", 21)}</button>
       <button class="nav__menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">{ic("menu", 22)}</button>
     </div>
   </div>
 </header>
-<div class="drawer" id="drawer" hidden><nav aria-label="Mobile">{drawer}<a href="demo.html" class="drawer__cta">Find your program →</a></nav>
+<div class="drawer" id="drawer" hidden><nav aria-label="Mobile">{drawer}<a href="demo.html" class="drawer__cta">Find your program</a></nav>
   <p class="drawer__foot"><a href="{PHONE_T}">{PHONE}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<div class="mine" id="mine" hidden role="status"><div class="wrap"><b></b><ol></ol><button type="button" data-hide aria-label="Hide this">{ic("x", 16)}</button></div></div>
 <main id="main">
 {body}
 </main>
@@ -207,7 +202,6 @@ def page(slug, title, desc, body, boot=False, cls=""):
       <div class="foot__reach"><b>Reach us</b><a href="{PHONE_T}">{ic("phone", 16)} {PHONE}</a><a href="mailto:{EMAIL}">{ic("mail", 16)} {EMAIL}</a><span>{ic("clock", 16)} Every centre, 5–9 pm</span></div>
     </nav>
   </div>
-  <div class="wrap foot__word" aria-hidden="true">smartup</div>
   <div class="wrap foot__base"><span>© <span class="yr">2026</span> Smartup Eduventures Private Limited · Thomson Building, Cheruparambath Road, Kadavanthra, Ernakulam 682020</span><span><a href="privacy.html">Privacy</a> · <a href="contact.html">Contact</a></span></div>
 </footer>
 <a class="wa" href="{WA}" target="_blank" rel="noopener" aria-label="WhatsApp Smartup">{ic("wa", 26)}</a>
@@ -217,10 +211,12 @@ def page(slug, title, desc, body, boot=False, cls=""):
   <div class="modal__box"><button class="modal__x" type="button" data-close aria-label="Close">{ic("x", 22)}</button>
     <button class="modal__nav modal__prev" type="button" aria-label="Previous">{ic("left", 24)}</button><div class="modal__stage"></div><button class="modal__nav modal__next" type="button" aria-label="Next">{ic("right", 24)}</button>
     <p class="modal__cap"></p></div></div>
+<dialog class="find" id="find" aria-label="Search the site"><div class="find__in">
+  <label class="find__q">{ic("search", 20)}<span class="sr">Search</span><input id="findQ" type="search" placeholder="Teacher, centre, question, video" autocomplete="off"><button type="button" data-shut aria-label="Close search">{ic("x", 18)}</button></label>
+  <div class="find__r" id="findR"></div></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="assets/vendor/lenis.min.js"></script>
 <script src="assets/js/owl.js"></script>
 <script src="js/learning.js"></script>
 </body>
@@ -286,9 +282,8 @@ def p_home():
 <section class="hero" id="top" aria-labelledby="hero-t">
   <div class="wrap hero__in">
     <div class="hero__copy">
-      <p class="pill" data-in><span class="pill__dot"></span>Tuitions • CBSE &amp; State Board • 8 to +2</p>
       <h1 id="hero-t" class="hero__t"><span class="ln"><span>Make parents</span></span><span class="ln"><span><em>proud.</em></span></span></h1>
-      <p class="hero__sub" data-in>Tuitions in Kochi and online for CBSE and Kerala State Board — live classes with mentorship, regular tests and updates for parents.</p>
+      <p class="hero__sub" data-in>Tuitions in Kochi and online for CBSE and Kerala State Board, Classes 8 to +2. Live classes, a mentor, regular tests and updates for parents.</p>
       <div class="hero__btns" data-in>
         <a class="btn btn--primary btn--lg" href="demo.html" data-magnetic>Find your program {ic("arrow", 18)}</a>
         <a class="btn btn--glass btn--lg" href="story.html">Our story</a>
@@ -315,7 +310,6 @@ def p_home():
   <div class="stat" data-r><b data-count="107">107</b><span>Full A+ in SSLC</span><small>SSLC 2026</small></div>
 </div></section>
 
-<div class="ribbon" aria-hidden="true"><div class="ribbon__track">{"".join(f"<span>{x}</span>" for x in ["CBSE", "Kerala State Board", "Classes 8 to +2", "Smartup Pro 1:1", "Smartup Trio 1:3", "Smartup Power", "9 centres in Kochi", "AI learning app", "Make parents proud"] * 2)}</div></div>
 
 <section class="sec" id="programs" aria-labelledby="pr-t"><div class="wrap">
   {head_sec("Find your program", 'Programs for <em>CBSE and State Board.</em>', "Live online classes with mentorship, regular tests and updates for parents.", row=f'<a class="lnk" href="courses.html">All course details {ic("arrow", 16)}</a>')}
@@ -532,7 +526,6 @@ def p_demo():
     centres = "".join(f"<option>{n}</option>" for _, _, cs in CENTRES for n, _ in cs)
     return f'''<section class="sec demo" aria-labelledby="dm-t"><div class="wrap demo__in">
   <div class="demo__copy">
-    <p class="kicker" data-in>Find your program</p>
     <h1 id="dm-t" class="phero__t"><span class="ln"><span>Find the</span></span><span class="ln"><span><em>right program.</em></span></span></h1>
     <p class="phero__sub" data-in>Tell us about the student. We will call you back, suggest the program that fits and set up a free demo class.</p>
     <ol class="how" data-in>
@@ -820,7 +813,7 @@ def p_privacy():
             ("What this website does", "This website tells you about Smartup programs, results and centres. It does not create student accounts or take payments."),
             ("When you fill in a form", "The forms on this website save what you type so our team can reply:<ul><li><b>Free demo class:</b> the student's name, a mobile number, class, board, the program if you choose one, online or centre, preferred centre and preferred time.</li><li><b>Job application:</b> your name, mobile number, email, the role, your experience, your message and any CV link you share.</li><li><b>Ask Smartup:</b> your name, mobile number, email (if you give one) and your question.</li></ul>Only the Smartup team can see these details, through the password-protected Smart Up portal. We use them only to reply to you and arrange what you asked for. We do not sell them or use them for advertising. We keep them while we need them for your enquiry, and delete them when you ask.<br><br>A student under 18 should ask a parent or guardian before sending a form. After you send a form you can choose <b>Continue on WhatsApp</b>; this opens WhatsApp with a message you can edit before sending, and WhatsApp's own privacy policy then applies. If our answer to your question could help others, we may add the question and answer to our public FAQ, without your name or contact details."),
             ("Smartup Quest", "When a student begins a Smartup Quest challenge, we save the student's name, phone number, class, chosen subject, answers, progress and result. The team can use these records to discuss learning support. Students should involve a parent or guardian before sharing details. Challenge results are indicative and do not replace a teacher's assessment."),
-            ("Cookies and storage", "This website does not use advertising or analytics cookies. In this redesign concept, a form you send is held in your browser's storage until the Smart Up portal collects it."),
+            ("Cookies and storage", "This website does not use advertising or analytics cookies. In this redesign concept, a form you send is held in your browser's storage until the Smart Up portal collects it. Your browser also remembers your last request, so we can show you how far it has got; the cross on that line removes it."),
             ("Videos and other services", "When a page shows a YouTube video, its preview picture loads from YouTube's image server (i.ytimg.com). The YouTube player itself loads from youtube-nocookie.com only when you tap play, and Google's privacy policy then applies. Map, social media and app store links open those services, which have their own privacy policies. Photos and videos are hosted with this website."),
             ("Your choices", f'To see, correct or delete the details you have shared with us, contact Smartup at <a href="mailto:{EMAIL}">{EMAIL}</a> or <a href="{PHONE_T}">{PHONE}</a>.')]
     toc = "".join(f'<a href="#p{i}">{t}</a>' for i, (t, _) in enumerate(secs))
@@ -850,7 +843,28 @@ PAGES = [
     ("privacy.html", "Privacy · Smartup", "How Smartup handles the details you share through this website.", p_privacy, False),
 ]
 
+
+
+def search_index():
+    """Everything the site search can find: [kind, title, line under it, link]."""
+    q = lambda t: "?find=" + quote(t)
+    plain = lambda t: html.unescape(re.sub(r"<[^>]+>", "", t))
+    rows = [["Page", plain(t), plain(d), h] for h, t, d in [("courses.html", "Courses", "Programs, class lengths, what is included"), ("results.html", "Results", "Every result by year and board"), ("demo.html", "Find your program", "Ask for a free demo class")]]
+    rows += [["Page", plain(t), plain(d), h] for _, items in NAV_MORE for h, t, d in items]
+    rows += [["Page", "Our Story", "Smartup year by year since 2014", "story.html"], ["Page", "Smartup App", "Notes, recorded classes and revision", "app.html"], ["Page", "Privacy", "How we handle your details", "privacy.html"]]
+    rows += [["Program", n, d, f"demo.html?program={k}"] for n, d, k in [("Smartup Pro", "CBSE, one teacher to one student", "pro"), ("Smartup Trio", "CBSE, three students to a teacher", "trio"), ("Smartup Power", "CBSE, small groups", "power"), ("State Board programme", "Kerala State Board, online", "state")]]
+    rows += [["Centre", n, f"Call {ph}, open 5 to 9 pm", "contact.html" + q(n)] for ph, _, cs in CENTRES for n, _ in cs]
+    rows += [["Teacher", f["name"], f["role"], "faculty.html" + q(f["name"])] for f in C["faculty"]]
+    rows += [["Question", plain(a), plain(b)[:110], "ask.html" + q(plain(a))] for _, qs in FAQ for a, b in qs]
+    rows += [["Video", v["t"], v["cat"], "videos.html" + q(v["t"])] for v in C["videos"]]
+    rows += [["Article", a["title"], a["cat"], f"blog.html#{a['slug']}"] for a in BLOG]
+    rows += [["Job", r, l or "Kochi", "careers.html" + q(r)] for _, rs in ROLES for r, l in rs]
+    return rows
+
+
 if __name__ == "__main__":
+    with open(os.path.join(ROOT, "js", "search-index.js"), "w", encoding="utf-8") as f:
+        f.write("window.SUL_INDEX = " + json.dumps(search_index(), ensure_ascii=False) + ";\n")
     for slug, title, desc, fn, boot in PAGES:
         with open(os.path.join(ROOT, slug), "w", encoding="utf-8") as f:
             f.write(page(slug, title, desc, fn(), boot=boot))

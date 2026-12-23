@@ -8,7 +8,9 @@ A modern, animated rebuild of **smartuplearning.in**, the Smartup Learning websi
 
 - **19 pages:** Home, Our Story, Results, Courses, Smartup App, Centres & contact, Find your program (free demo), Founders, Faculty, Life @ Smartup, YouTube classes, Testimonials, Alumni, Teach with Smartup (careers), Ask Smartup, Blog, Smartup Quest, Community, Privacy.
 - **Real content** from smartuplearning.in: 148 photos and result posters, 6 student and parent videos, the YouTube classes, all descriptions, 4 blog articles, 9 centres with phone numbers and map links, social and app-store links.
-- **Motion:** the owl logo wakes up on the first visit and follows the pointer with its eyes on every page, owl curtain between pages, word-by-word headings, counters, parallax, a scroll-drawn timeline, tilt cards, poster marquees, a lightbox and video player (swipe and keyboard). *Reduce motion* turns it off.
+- **Site search** (the magnifier, *Ctrl K* or */*): pages, programs, centres, teachers, questions, videos, articles and jobs. A result opens the page at that exact teacher, video or question.
+- **Request progress:** after sending a form, a line at the top of every page shows the request moving (received, with the team, called, answered) as the team works on it in the portal. In this demo that works between tabs of the same browser.
+- **Motion:** pages fade into each other, headings rise word by word, counters, a scroll-drawn timeline, result posters in motion, a lightbox and video player (swipe and keyboard), and the owl whose eyes follow the pointer. *Reduce motion* turns it off.
 
 ## The one connection: enquiries go to Marketing
 
@@ -33,8 +35,9 @@ python3 tools/build.py
 | `*.html` | The 19 generated pages |
 | `css/learning.css`, `js/learning.js` | Styles and all interactions |
 | `media/` | Photos (`img/`), videos (`video/`), app screens (`app/`), brand files |
+| `js/search-index.js` | What the search can find (generated) |
 | `data/` | Content used by the generator |
 | `tools/build.py` | Page generator |
-| `assets/` | GSAP, ScrollTrigger, Lenis, the animated owl logo |
+| `assets/` | GSAP, ScrollTrigger, the animated owl logo |
 
 Demo content only; no real student records or passwords are stored here.
